@@ -1,49 +1,83 @@
-🚀 Kubernetes + EKS + Argo CD Real-World Hands-on Lab
-Lab Architecture
-                    GitHub
-                      │
-                      │ YAML / Helm
-                      ▼
-                   Argo CD
-                      │
-                      │ Sync
-                      ▼
-                    EKS
-                      │
-       ┌──────────────┼──────────────┐
-       ▼              ▼              ▼
-  Deployment      StatefulSet     DaemonSet
-       │              │              │
-       ▼              ▼              ▼
-     Pods            PVCs        One per Node
-       │
-       ▼
-    Service
-       │
-       ▼
-    ALB/NLB
-0. One-Time Lab Setup
-Create namespace
+Absolutely. Below is the **clean, properly structured output text** based on your uploaded Kubernetes + EKS + Argo CD lab. 
+
+# 🚀 Kubernetes + EKS + Argo CD — Real-World Hands-On Lab
+
+## 📌 Lab Architecture
+
+```text
+                         GitHub
+                            │
+                            │ YAML / Helm
+                            ▼
+                         Argo CD
+                            │
+                            │ Sync
+                            ▼
+                           EKS
+                            │
+              ┌─────────────┼─────────────┐
+              ▼             ▼             ▼
+         Deployment     StatefulSet    DaemonSet
+              │             │             │
+              ▼             ▼             ▼
+            Pods          PVCs       One Pod per Node
+              │
+              ▼
+           Service
+              │
+              ▼
+           ALB / NLB
+```
+
+---
+
+# 0. One-Time Lab Setup
+
+## Create Namespace
+
+```bash
 kubectl create namespace k8s-lab
+```
+
 Verify:
 
+```bash
 kubectl get ns
-Set it as your default namespace:
+```
 
+Set `k8s-lab` as the default namespace:
+
+```bash
 kubectl config set-context --current --namespace=k8s-lab
+```
+
 Verify:
 
+```bash
 kubectl config view --minify --output 'jsonpath={..namespace}'
+```
+
 Expected:
 
+```text
 k8s-lab
-LAB 1 — Basic Deployment
-Goal
-Create an Nginx application using YAML.
+```
+
+---
+
+# LAB 1 — Basic Deployment
+
+## 🎯 Goal
+
+Create an Nginx application using a Kubernetes Deployment.
 
 Create:
 
+```text
 deployment.yaml
+```
+
+```yaml
 apiVersion: apps/v1
 kind: Deployment
 
@@ -68,60 +102,123 @@ spec:
           image: nginx:1.27
           ports:
             - containerPort: 80
+```
+
 Apply:
 
+```bash
 kubectl apply -f deployment.yaml
+```
+
 Verify:
 
+```bash
 kubectl get deployment
 kubectl get pods
-The uploaded practice also uses Deployments with multiple replicas and recommends checking both Deployments and Pods.
+```
 
-LAB 2 — ERROR: ImagePullBackOff
-Now intentionally break the application.
+Expected:
+
+```text
+Deployment → 3 replicas
+Pods       → 3 Running
+```
+
+---
+
+# LAB 2 — ImagePullBackOff
+
+## 🎯 Goal
+
+Intentionally configure an invalid container image.
 
 Change:
 
+```yaml
 image: nginx:1.27
+```
+
 to:
 
+```yaml
 image: nginx:this-image-does-not-exist
+```
+
 Apply:
 
+```bash
 kubectl apply -f deployment.yaml
+```
+
 Check:
 
+```bash
 kubectl get pods
-You should eventually see:
+```
 
-ImagePullBackOff
-Troubleshoot
-kubectl describe pod <pod-name>
-Check:
-
-Events
-Also:
-
-kubectl get events --sort-by=.metadata.creationTimestamp
-The uploaded practice uses exactly this approach: deliberately deploying a nonexistent image and then inspecting describe and Events.
-
-Resolution
-Change back:
-
-image: nginx:1.27
-Then:
-
-kubectl apply -f deployment.yaml
-Verify:
-
-kubectl get pods
 Expected:
 
+```text
+ImagePullBackOff
+```
+
+## 🔍 Troubleshooting
+
+```bash
+kubectl describe pod <pod-name>
+```
+
+Check the **Events** section.
+
+Also:
+
+```bash
+kubectl get events --sort-by=.metadata.creationTimestamp
+```
+
+## ✅ Resolution
+
+Change the image back:
+
+```yaml
+image: nginx:1.27
+```
+
+Apply:
+
+```bash
+kubectl apply -f deployment.yaml
+```
+
+Verify:
+
+```bash
+kubectl get pods
+```
+
+Expected:
+
+```text
 Running
-LAB 3 — ERROR: CrashLoopBackOff
+```
+
+---
+
+# LAB 3 — CrashLoopBackOff
+
+## 🎯 Goal
+
+Create a Pod that continuously fails.
+
 Create:
 
+```text
 crashloop.yaml
+```
+
+Example:
+
+```yaml
 apiVersion: v1
 kind: Pod
 
@@ -136,44 +233,87 @@ spec:
         - sh
         - -c
         - "exit 1"
+```
+
 Apply:
 
+```bash
 kubectl apply -f crashloop.yaml
+```
+
 Check:
 
+```bash
 kubectl get pod crash-pod
-You should see:
+```
 
+Expected:
+
+```text
 CrashLoopBackOff
-Troubleshoot
+```
+
+## 🔍 Troubleshooting
+
+Check logs:
+
+```bash
 kubectl logs crash-pod
-Then:
+```
 
+Check Pod details:
+
+```bash
 kubectl describe pod crash-pod
-For previous container logs:
+```
 
+Check previous container logs:
+
+```bash
 kubectl logs crash-pod --previous
-The uploaded lab uses a continuously failing BusyBox command for this exact troubleshooting exercise.
+```
 
-Resolution
-Remove:
+## ✅ Resolution
 
+Replace:
+
+```yaml
 command:
   - sh
   - -c
   - "exit 1"
-Replace with:
+```
 
+with:
+
+```yaml
 command:
   - sh
   - -c
   - "sleep 3600"
-Apply again.
+```
 
-LAB 4 — ERROR: Pod Pending
+Apply again:
+
+```bash
+kubectl apply -f crashloop.yaml
+```
+
+---
+
+# LAB 4 — Pod Pending
+
+## 🎯 Goal
+
+Create a Pod that cannot be scheduled because of unrealistic resource requests.
+
 Create:
 
+```text
 pending.yaml
+```
+
+```yaml
 apiVersion: v1
 kind: Pod
 
@@ -188,46 +328,81 @@ spec:
         requests:
           cpu: "100"
           memory: "500Gi"
+```
+
 Apply:
 
+```bash
 kubectl apply -f pending.yaml
+```
+
 Check:
 
+```bash
 kubectl get pod pending-pod
+```
+
 Expected:
 
+```text
 Pending
-Troubleshoot
+```
+
+## 🔍 Troubleshooting
+
+```bash
 kubectl describe pod pending-pod
+```
+
 Look at:
 
+```text
 Events
-You should see a scheduling/resource-related reason.
+```
 
-The uploaded practice deliberately requests unrealistic CPU and memory to produce a Pending Pod and then investigates the Events section.
+The events should show a scheduling/resource-related reason.
 
-Resolution
-Change to something realistic:
+## ✅ Resolution
 
+Use realistic resource requests:
+
+```yaml
 resources:
   requests:
     cpu: "100m"
     memory: "128Mi"
+```
+
 Apply:
 
+```bash
 kubectl apply -f pending.yaml
-LAB 5 — Service With Wrong Selector
-Now practice one of the most common real-world Kubernetes problems.
+```
 
-Deployment labels:
+---
 
+# LAB 5 — Service With Wrong Selector
+
+## 🎯 Goal
+
+Troubleshoot a Service that has no endpoints.
+
+Deployment Pod label:
+
+```yaml
 labels:
   app: web
+```
+
 Create:
 
+```text
 service.yaml
-with the WRONG selector:
+```
 
+with an incorrect selector:
+
+```yaml
 apiVersion: v1
 kind: Service
 
@@ -241,77 +416,121 @@ spec:
   ports:
     - port: 80
       targetPort: 80
+```
+
 Apply:
 
+```bash
 kubectl apply -f service.yaml
+```
+
 Check:
 
+```bash
 kubectl get svc
 kubectl get endpoints web-service
+```
+
 Expected:
 
+```text
 <none>
-Troubleshooting
+```
+
+## 🔍 Troubleshooting
+
 Check Service:
 
+```bash
 kubectl describe svc web-service
+```
+
 Check Pod labels:
 
+```bash
 kubectl get pods --show-labels
-The uploaded practice specifically identifies a Service with <none> endpoints as a selector/Pod-label troubleshooting scenario.
+```
 
-Resolution
+Compare:
+
+```text
+Service Selector
+       ↓
+app: wrong-app
+
+Pod Label
+       ↓
+app: web
+```
+
+## ✅ Resolution
+
 Change:
 
+```yaml
 selector:
   app: wrong-app
+```
+
 to:
 
+```yaml
 selector:
   app: web
+```
+
 Apply:
 
+```bash
 kubectl apply -f service.yaml
+```
+
 Verify:
 
+```bash
 kubectl get endpoints web-service
-Now you should see Pod IPs.
+```
 
-LAB 6 — Wrong targetPort
-Deployment:
+You should now see Pod IP addresses.
 
-containerPort: 80
-Intentionally create:
+---
 
-ports:
-  - port: 80
-    targetPort: 8080
-Apply:
+# LAB 6 — Wrong targetPort
 
-kubectl apply -f service.yaml
-Test:
+## 🎯 Goal
 
-kubectl get endpoints web-service
-Then test connectivity.
+Troubleshoot a Service where the `targetPort` does not match the application port.
 
-Troubleshooting
 Check:
 
-kubectl describe svc web-service
-Check Pod:
+```bash
+kubectl get svc
+kubectl describe svc <service-name>
+kubectl get pods
+kubectl describe pod <pod-name>
+```
 
-kubectl describe pod <pod>
-Resolution
-Change:
+Verify:
 
-targetPort: 8080
-to:
+```text
+Service port
+       ↓
+targetPort
+       ↓
+Container port
+```
 
-targetPort: 80
-LAB 7 — ConfigMap
-Create:
+---
 
-configmap.yaml
+# LAB 7 — ConfigMap
+
+## 🎯 Goal
+
+Create and use a ConfigMap.
+
+Example:
+
+```yaml
 apiVersion: v1
 kind: ConfigMap
 
@@ -319,86 +538,80 @@ metadata:
   name: app-config
 
 data:
-  ENV: production
-  LOG_LEVEL: INFO
+  APP_ENV: production
+  APP_NAME: k8s-lab
+```
+
 Apply:
 
+```bash
 kubectl apply -f configmap.yaml
+```
+
 Verify:
 
+```bash
 kubectl get configmap
 kubectl describe configmap app-config
-The uploaded practice also demonstrates creating a ConfigMap and mounting it into a Pod.
+```
 
-LAB 8 — ConfigMap Error
-Create a Pod referencing a nonexistent ConfigMap:
+---
 
-envFrom:
-  - configMapRef:
-      name: wrong-config
-Apply.
+# LAB 8 — ConfigMap Reference Error
+
+Intentionally reference a ConfigMap that does not exist.
 
 Check:
 
+```bash
 kubectl get pods
-kubectl describe pod <pod>
-Look at Events.
+kubectl describe pod <pod-name>
+```
 
-Resolution
-Change:
+Look at the **Events** section.
 
-name: wrong-config
-to:
+Identify the missing ConfigMap and correct the YAML.
 
-name: app-config
-Apply again.
+---
 
-LAB 9 — Secret
-Create:
+# LAB 9 — Secret
 
-apiVersion: v1
-kind: Secret
+Create a Kubernetes Secret and reference it from a Pod.
 
-metadata:
-  name: db-secret
-
-type: Opaque
-
-stringData:
-  DB_USERNAME: admin
-  DB_PASSWORD: password123
-Apply:
-
-kubectl apply -f secret.yaml
 Verify:
 
+```bash
 kubectl get secrets
-kubectl describe secret db-secret
-The uploaded practice covers creating Secrets and injecting a Secret value into a Pod as an environment variable.
+kubectl describe secret <secret-name>
+```
 
-LAB 10 — Secret Reference Error
-Intentionally reference:
+---
 
-secretKeyRef:
-  name: wrong-secret
-  key: DB_PASSWORD
-Apply.
+# LAB 10 — Secret Reference Error
+
+Intentionally reference a Secret that does not exist.
+
+Troubleshoot:
+
+```bash
+kubectl describe pod <pod-name>
+```
 
 Check:
 
-kubectl describe pod <pod>
-You should find that the referenced Secret does not exist.
+```text
+Events
+```
 
-Resolution
-Change:
+Correct the Secret name and redeploy.
 
-name: wrong-secret
-to:
+---
 
-name: db-secret
-LAB 11 — Resource Requests and Limits
-Create:
+# LAB 11 — Resource Requests and Limits
 
+Practice:
+
+```yaml
 resources:
   requests:
     cpu: "100m"
@@ -406,330 +619,245 @@ resources:
 
   limits:
     cpu: "500m"
-    memory: "512Mi"
-Verify:
+    memory: "256Mi"
+```
 
-kubectl describe pod <pod>
-The uploaded practice covers both resource requests and limits and uses kubectl describe to verify them.
+Check resource usage:
 
-LAB 12 — OOMKilled
-Create a Pod with:
+```bash
+kubectl top pods
+kubectl top nodes
+```
 
-resources:
-  limits:
-    memory: "50Mi"
-and deliberately run a memory-heavy process.
+---
 
-Example:
+# LAB 12 — OOMKilled
 
-apiVersion: v1
-kind: Pod
+## 🎯 Goal
 
-metadata:
-  name: oom-pod
+Understand memory-related container failures.
 
-spec:
-  containers:
-    - name: memory-test
-      image: polinux/stress
-
-      resources:
-        limits:
-          memory: "50Mi"
-
-      command:
-        - stress
-
-      args:
-        - "--vm"
-        - "1"
-        - "--vm-bytes"
-        - "100M"
-        - "--vm-hang"
-        - "1"
-Apply:
-
-kubectl apply -f oom.yaml
 Check:
 
-kubectl describe pod oom-pod
+```bash
+kubectl get pods
+kubectl describe pod <pod-name>
+```
+
 Look for:
 
-Reason: OOMKilled
-This is also included in your uploaded practice.
+```text
+OOMKilled
+```
 
-Resolution
-Increase the memory limit or reduce application memory usage.
+Check resource configuration:
+
+```bash
+kubectl describe pod <pod-name>
+```
+
+Review:
+
+```text
+Requests
+Limits
+Container memory usage
+```
+
+---
+
+# LAB 13 — Readiness Probe
+
+## 🎯 Goal
+
+Understand when a Pod is running but not ready to receive traffic.
+
+Check:
+
+```bash
+kubectl get pods
+```
+
+Possible state:
+
+```text
+Running
+0/1 Ready
+```
+
+Troubleshoot:
+
+```bash
+kubectl describe pod <pod-name>
+```
+
+Look for:
+
+```text
+Readiness probe failed
+```
+
+---
+
+# LAB 14 — Liveness Probe
+
+Configure a liveness probe and intentionally make it fail.
+
+Check:
+
+```bash
+kubectl describe pod <pod-name>
+```
+
+Observe container restarts.
+
+---
+
+# LAB 15 — Startup Probe
+
+Configure a startup probe for a slow-starting application.
+
+Understand the difference:
+
+```text
+Startup Probe
+      ↓
+Application started?
+
+Liveness Probe
+      ↓
+Application still healthy?
+
+Readiness Probe
+      ↓
+Can application receive traffic?
+```
+
+---
+
+# LAB 16 — PersistentVolumeClaim
+
+Create a PVC and verify:
+
+```bash
+kubectl get pvc
+```
+
+Check:
+
+```bash
+kubectl describe pvc <pvc-name>
+```
+
+---
+
+# LAB 17 — PVC Error
+
+Create an invalid or unsatisfied PVC.
+
+Check:
+
+```bash
+kubectl get pvc
+kubectl describe pvc <pvc-name>
+kubectl get storageclass
+```
+
+Investigate why the PVC remains:
+
+```text
+Pending
+```
+
+---
+
+# LAB 18 — Mount PVC Into Pod
+
+Create a Pod that mounts the PVC.
+
+Verify:
+
+```bash
+kubectl get pod
+kubectl describe pod <pod-name>
+```
+
+Check the mounted volume inside the container.
+
+---
+
+# LAB 19 — DaemonSet
+
+## 🎯 Goal
+
+Run one Pod on each eligible node.
+
+Check:
+
+```bash
+kubectl get ds
+kubectl get pods -o wide
+```
+
+Understand:
+
+```text
+DaemonSet
+    ↓
+One Pod per eligible Node
+```
+
+---
+
+# LAB 20 — DaemonSet Scheduling Error
+
+Intentionally introduce a scheduling constraint that prevents the DaemonSet Pod from running on some nodes.
+
+Troubleshoot:
+
+```bash
+kubectl describe pod <pod-name>
+kubectl describe node <node-name>
+kubectl get nodes --show-labels
+```
+
+Check:
+
+```text
+NodeSelector
+Taints
+Tolerations
+Affinity
+```
+
+---
+
+# LAB 21 — StatefulSet
+
+Create a StatefulSet and observe stable Pod identities.
 
 Example:
 
-limits:
-  memory: "256Mi"
-LAB 13 — Readiness Probe Failure
-Create:
-
-readinessProbe:
-  httpGet:
-    path: /wrong-path
-    port: 80
-
-  initialDelaySeconds: 5
-  periodSeconds: 5
-Apply.
+```text
+app-0
+app-1
+app-2
+```
 
 Check:
 
+```bash
+kubectl get sts
 kubectl get pods
-You may see:
+```
 
-0/1 Running
-The container is running but not Ready.
+---
 
-Troubleshoot
-kubectl describe pod <pod>
-Look at:
+# LAB 22 — ReplicaSet
 
-Readiness probe failed
-Resolution
-Change:
-
-path: /wrong-path
-to:
-
-path: /
-LAB 14 — Liveness Probe Failure
 Create:
 
-livenessProbe:
-  httpGet:
-    path: /wrong-path
-    port: 80
-
-  initialDelaySeconds: 5
-  periodSeconds: 5
-Check:
-
-kubectl get pods
-You should see container restarts increasing.
-
-Check:
-
-kubectl describe pod <pod>
-and:
-
-kubectl get pod <pod>
-Resolution
-Correct:
-
-path: /
-LAB 15 — Startup Probe
-Practice a slow-starting application.
-
-startupProbe:
-  httpGet:
-    path: /
-    port: 80
-
-  failureThreshold: 30
-  periodSeconds: 10
-Understand:
-
-Startup Probe
-      ↓
-Application starts
-      ↓
-Startup succeeds
-      ↓
-Liveness / Readiness become active
-LAB 16 — PVC / Persistent Storage
-Step 1 — Create PVC
-apiVersion: v1
-kind: PersistentVolumeClaim
-
-metadata:
-  name: app-pvc
-
-spec:
-  accessModes:
-    - ReadWriteOnce
-
-  resources:
-    requests:
-      storage: 5Gi
-
-  storageClassName: gp3
-Apply:
-
-kubectl apply -f pvc.yaml
-Check:
-
-kubectl get pvc
-LAB 17 — PVC ERROR
-Intentionally use:
-
-storageClassName: wrong-storage-class
-Apply:
-
-kubectl apply -f pvc.yaml
-Check:
-
-kubectl get pvc
-It may remain:
-
-Pending
-Troubleshoot:
-
-kubectl describe pvc app-pvc
-Check StorageClasses:
-
-kubectl get storageclass
-Resolution
-Use the StorageClass that actually exists in your EKS cluster.
-
-For example:
-
-kubectl get storageclass
-Then update:
-
-storageClassName: <actual-storage-class>
-EKS note: dynamic EBS provisioning requires the appropriate AWS EBS CSI setup.
-
-LAB 18 — Mount PVC Into Pod
-apiVersion: v1
-kind: Pod
-
-metadata:
-  name: storage-pod
-
-spec:
-  containers:
-    - name: nginx
-      image: nginx
-
-      volumeMounts:
-        - name: storage
-          mountPath: /data
-
-  volumes:
-    - name: storage
-      persistentVolumeClaim:
-        claimName: app-pvc
-Apply:
-
-kubectl apply -f storage-pod.yaml
-Test:
-
-kubectl exec -it storage-pod -- sh
-Inside:
-
-echo "hello kubernetes" > /data/test.txt
-Delete the Pod:
-
-kubectl delete pod storage-pod
-Create it again and check:
-
-kubectl exec storage-pod -- cat /data/test.txt
-Expected:
-
-hello kubernetes
-This demonstrates why persistent storage differs from container-local storage.
-
-LAB 19 — DaemonSet
-Create:
-
-apiVersion: apps/v1
-kind: DaemonSet
-
-metadata:
-  name: node-agent
-
-spec:
-  selector:
-    matchLabels:
-      app: node-agent
-
-  template:
-    metadata:
-      labels:
-        app: node-agent
-
-    spec:
-      containers:
-        - name: agent
-          image: fluent/fluentd:v1.16-debian-1
-Apply:
-
-kubectl apply -f daemonset.yaml
-Check:
-
-kubectl get daemonset
-kubectl get pods -o wide
-You should normally have one Pod per eligible node.
-
-Your uploaded practice demonstrates this same DaemonSet concept.
-
-LAB 20 — DaemonSet Scheduling Error
-Add a node selector that doesn't exist:
-
-nodeSelector:
-  environment: nonexistent
-Apply.
-
-Check:
-
-kubectl get pods
-The DaemonSet Pods won't schedule on nodes that don't have the required label.
-
-Troubleshoot:
-
-kubectl describe daemonset node-agent
-kubectl get nodes --show-labels
-Resolution
-Either remove the selector or add the correct node label:
-
-kubectl label node <node-name> environment=production
-LAB 21 — StatefulSet
-Create:
-
-apiVersion: apps/v1
-kind: StatefulSet
-
-metadata:
-  name: web-stateful
-
-spec:
-  serviceName: web-stateful
-  replicas: 3
-
-  selector:
-    matchLabels:
-      app: stateful
-
-  template:
-    metadata:
-      labels:
-        app: stateful
-
-    spec:
-      containers:
-        - name: nginx
-          image: nginx
-Apply:
-
-kubectl apply -f statefulset.yaml
-Check:
-
-kubectl get pods
-Expected naming:
-
-web-stateful-0
-web-stateful-1
-web-stateful-2
-Your uploaded practice specifically uses the predictable StatefulSet naming pattern such as mysql-0, mysql-1, and mysql-2.
-
-LAB 22 — ReplicaSet
-Create:
-
+```yaml
 apiVersion: apps/v1
 kind: ReplicaSet
 
@@ -752,100 +880,185 @@ spec:
       containers:
         - name: nginx
           image: nginx
+```
+
 Apply:
 
+```bash
 kubectl apply -f replicaset.yaml
-Then delete one Pod:
+```
 
+Delete one Pod:
+
+```bash
 kubectl delete pod <pod-name>
+```
+
 Watch:
 
+```bash
 kubectl get pods -w
-A replacement Pod should appear.
+```
 
-LAB 23 — Rolling Update
-Create:
+A replacement Pod should be created.
 
+---
+
+# LAB 23 — Rolling Update
+
+Initial configuration:
+
+```yaml
 image: nginx:1.25
 replicas: 3
-Deploy.
+```
+
+Deploy it.
 
 Then change:
 
+```yaml
 image: nginx:1.27
+```
+
 Apply:
 
+```bash
 kubectl apply -f deployment.yaml
-Watch:
+```
 
+Check rollout:
+
+```bash
 kubectl rollout status deployment/web-app
-History:
+```
 
+Check history:
+
+```bash
 kubectl rollout history deployment/web-app
+```
+
 Rollback:
 
+```bash
 kubectl rollout undo deployment/web-app
-The uploaded practice covers the same nginx version update → rollout → history → rollback workflow.
+```
 
-LAB 24 — Rollout Failure
+---
+
+# LAB 24 — Rollout Failure
+
 Change the image to:
 
+```yaml
 image: nginx:invalid-version
+```
+
 Apply:
 
+```bash
 kubectl apply -f deployment.yaml
+```
+
 Check:
 
+```bash
 kubectl rollout status deployment/web-app
+```
+
 Then:
 
+```bash
 kubectl get pods
-You should see the new Pods failing to start.
+```
 
 Troubleshoot:
 
-kubectl describe pod <pod>
+```bash
+kubectl describe pod <pod-name>
 kubectl get events --sort-by=.metadata.creationTimestamp
-Resolution
-Either fix the image:
+```
 
+## Resolution
+
+Fix the image:
+
+```yaml
 image: nginx:1.27
-or rollback:
+```
 
+Or rollback:
+
+```bash
 kubectl rollout undo deployment/web-app
-LAB 25 — Cordon Node
-Check:
+```
 
+---
+
+# LAB 25 — Cordon Node
+
+Check nodes:
+
+```bash
 kubectl get nodes
-Cordon:
+```
 
+Cordon a node:
+
+```bash
 kubectl cordon <node-name>
+```
+
 Verify:
 
+```bash
 kubectl get nodes
-You should see:
+```
 
+Expected:
+
+```text
 SchedulingDisabled
-The uploaded practice uses this exact node-management sequence.
+```
 
-LAB 26 — Drain Node
+---
+
+# LAB 26 — Drain Node
+
+Drain:
+
+```bash
 kubectl drain <node-name> --ignore-daemonsets
-Check:
+```
 
+Check Pods:
+
+```bash
 kubectl get pods -o wide
+```
+
 Workloads should move to other eligible nodes.
 
 Then:
 
+```bash
 kubectl uncordon <node-name>
+```
+
 Verify:
 
+```bash
 kubectl get nodes
-LAB 27 — Argo CD Deployment
-Now bring everything together.
+```
 
-Your Git repository:
+---
 
+# LAB 27 — Argo CD Deployment
+
+## Git Repository Structure
+
+```text
 k8s-app/
 │
 ├── namespace.yaml
@@ -853,15 +1066,21 @@ k8s-app/
 ├── service.yaml
 ├── configmap.yaml
 └── secret.yaml
-Argo CD:
+```
 
+Architecture:
+
+```text
 GitHub
    ↓
 Argo CD
    ↓
 EKS
+```
+
 Create an Argo CD Application:
 
+```yaml
 apiVersion: argoproj.io/v1alpha1
 kind: Application
 
@@ -888,181 +1107,325 @@ spec:
 
     syncOptions:
       - CreateNamespace=true
+```
+
 Apply:
 
+```bash
 kubectl apply -f application.yaml
+```
+
 Check:
 
+```bash
 kubectl get applications -n argocd
-LAB 28 — Argo CD Out-of-Sync
-Git says:
+```
 
+---
+
+# LAB 28 — Argo CD OutOfSync
+
+Git contains:
+
+```yaml
 replicas: 3
-But manually change the live cluster:
+```
 
+Manually change the live cluster:
+
+```bash
 kubectl scale deployment web-app --replicas=1
-Check Argo CD.
+```
 
-You should see a difference between:
+Argo CD should detect the difference.
 
+```text
 Desired State = Git
 Live State    = EKS
-With self-healing enabled, Argo CD should reconcile the application back toward the Git state.
+```
 
-Check:
+With self-healing enabled, Argo CD should reconcile the application toward the Git state.
 
+Verify:
+
+```bash
 kubectl get deployment web-app
-LAB 29 — Argo CD Sync Error
-Break the YAML in Git intentionally.
+```
+
+---
+
+# LAB 29 — Argo CD Sync Error
+
+Intentionally break the YAML in Git.
 
 Example:
 
+```yaml
 replicas: abc
-Push to GitHub.
+```
 
-Argo CD should show a synchronization/manifest error.
+Push the change to GitHub.
+
+Argo CD should show a synchronization or manifest error.
 
 Check:
 
+```bash
 kubectl get applications -n argocd
-Then inspect the application in the Argo CD UI.
+```
 
-Resolution
-Fix the YAML:
+Inspect the application in the Argo CD UI.
 
+## Resolution
+
+Fix:
+
+```yaml
 replicas: 3
+```
+
 Commit and push again.
 
-Argo CD should become:
+Expected Argo CD state:
 
+```text
 Synced
 Healthy
-LAB 30 — Complete Production-Style Troubleshooting Scenario
-This is your final interview simulation.
+```
 
-Deploy:
+---
 
+# LAB 30 — Production-Style Troubleshooting Scenario
+
+## Application Architecture
+
+```text
 Route 53
-    ↓
+   ↓
 ALB
-    ↓
+   ↓
 Ingress
-    ↓
+   ↓
 Service
-    ↓
+   ↓
 Deployment
-    ↓
+   ↓
 Pods
-    ↓
+   ↓
 ConfigMap
-    ↓
+   ↓
 Secret
-    ↓
+   ↓
 PVC
-Then intentionally introduce one problem at a time.
+```
 
-Scenario A
+Introduce one problem at a time and troubleshoot it.
+
+---
+
+## Scenario A — HTTP 503
+
 Application returns:
 
+```text
 503
+```
+
 Investigate:
 
+```bash
 kubectl get ingress
 kubectl get svc
 kubectl get endpoints
 kubectl get pods
-Scenario B
-Pod:
+```
 
+Trace the request flow:
+
+```text
+Route 53
+   ↓
+ALB
+   ↓
+Ingress
+   ↓
+Service
+   ↓
+Endpoints
+   ↓
+Pods
+```
+
+---
+
+## Scenario B — CrashLoopBackOff
+
+Pod status:
+
+```text
 CrashLoopBackOff
+```
+
 Investigate:
 
+```bash
 kubectl logs <pod>
 kubectl logs <pod> --previous
 kubectl describe pod <pod>
-Scenario C
-Pod:
+```
 
+---
+
+## Scenario C — ImagePullBackOff
+
+Pod status:
+
+```text
 ImagePullBackOff
+```
+
 Investigate:
 
+```bash
 kubectl describe pod <pod>
+```
+
 Check:
 
+```text
 Events
-Scenario D
-Pod:
+Image name
+Image tag
+Registry access
+ImagePullSecrets
+```
 
+---
+
+## Scenario D — Pod Pending
+
+Pod status:
+
+```text
 Pending
+```
+
 Investigate:
 
+```bash
 kubectl describe pod <pod>
+```
+
 Check:
 
-CPU
-Memory
-Taints
-Tolerations
-NodeSelector
-NodeAffinity
-PVC
-Scenario E
-Service has:
+* CPU
+* Memory
+* Taints
+* Tolerations
+* NodeSelector
+* NodeAffinity
+* PVC
 
+---
+
+## Scenario E — Service Has No Endpoints
+
+Service shows:
+
+```text
 Endpoints: <none>
+```
+
 Investigate:
 
+```bash
 kubectl get svc
 kubectl get endpoints
 kubectl get pods --show-labels
 kubectl describe svc <service>
+```
+
 Compare:
 
-Service selector
+```text
+Service Selector
        VS
-Pod labels
-Scenario F
-Pod is:
+Pod Labels
+```
 
+---
+
+## Scenario F — Pod Running but Not Ready
+
+Pod status:
+
+```text
 Running
-but:
-
 0/1 Ready
+```
+
 Investigate:
 
+```bash
 kubectl describe pod <pod>
+```
+
 Look for:
 
+```text
 Readiness probe failed
-Scenario G
-PVC:
+```
 
+---
+
+## Scenario G — PVC Pending
+
+PVC status:
+
+```text
 Pending
+```
+
 Investigate:
 
+```bash
 kubectl get pvc
 kubectl describe pvc <pvc>
 kubectl get storageclass
-Scenario H
+```
+
+---
+
+## Scenario H — Argo CD OutOfSync
+
 Argo CD:
 
+```text
 OutOfSync
-Investigate:
+```
 
-Git desired state
+Compare:
+
+```text
+Git Desired State
         VS
-EKS live state
-Then determine whether the difference was caused by:
+EKS Live State
+```
 
-Manual Kubernetes change
-Git change
-Failed synchronization
-Invalid manifest
-Missing resource
-Permission issue
-🧠 Your Troubleshooting Decision Tree
-Memorize this:
+Determine whether the difference was caused by:
 
+* Manual Kubernetes change
+* Git change
+* Failed synchronization
+* Invalid manifest
+* Missing resource
+* Permission issue
+
+---
+
+# 🧠 Kubernetes Troubleshooting Decision Tree
+
+```text
 APPLICATION ISSUE
        │
        ▼
@@ -1078,8 +1441,8 @@ Pending?    Ready?
 describe  NO       YES
  │        │         │
  ▼        ▼         ▼
-Events   Probe    Service
-         issue       │
+Events   Probe     Service
+         Issue        │
                      ▼
                  Endpoints?
                  │       │
@@ -1087,7 +1450,7 @@ Events   Probe    Service
                 │        │
                 ▼        ▼
              Selector   Ingress
-             /labels      │
+             /Labels      │
                          ▼
                         ALB
                          │
@@ -1096,7 +1459,15 @@ Events   Probe    Service
                          │
                          ▼
                     Application
-⭐ Commands You Must Memorize
+```
+
+---
+
+# ⭐ Commands You Must Memorize
+
+## Pods
+
+```bash
 kubectl get pods
 kubectl get pods -o wide
 kubectl get pods --show-labels
@@ -1104,45 +1475,78 @@ kubectl get pods --show-labels
 kubectl describe pod <pod>
 kubectl logs <pod>
 kubectl logs <pod> --previous
+```
 
+## Events
+
+```bash
 kubectl get events
 kubectl get events --sort-by=.metadata.creationTimestamp
+```
 
+## Deployments
+
+```bash
 kubectl get deployment
 kubectl describe deployment <deployment>
 
 kubectl rollout status deployment/<deployment>
 kubectl rollout history deployment/<deployment>
 kubectl rollout undo deployment/<deployment>
+```
 
+## Services
+
+```bash
 kubectl get svc
 kubectl describe svc <service>
 kubectl get endpoints <service>
+```
 
+## Nodes
+
+```bash
 kubectl get nodes
 kubectl describe node <node>
+```
 
+## Resource Usage
+
+```bash
 kubectl top pods
 kubectl top nodes
+```
 
+## Storage
+
+```bash
 kubectl get pvc
 kubectl describe pvc <pvc>
+```
 
+## Workloads
+
+```bash
 kubectl get ds
 kubectl get sts
 kubectl get rs
+```
 
+## Node Operations
+
+```bash
 kubectl cordon <node>
 kubectl drain <node> --ignore-daemonsets
 kubectl uncordon <node>
-Your uploaded practice specifically emphasizes this troubleshooting command pattern: get, describe, logs, events, resource usage, Services/endpoints, rollouts, and node operations.
+```
 
-🎯 Recommended Practice Order
-Don't do all 30 labs randomly.
+---
 
-Follow this order:
+# 🎯 Recommended 10-Day Practice Plan
 
-DAY 1
+## DAY 1 — Kubernetes Basics
+
+```text
 Pod
  ↓
 Deployment
@@ -1150,8 +1554,11 @@ Deployment
 ReplicaSet
  ↓
 Namespace
+```
 
-DAY 2
+## DAY 2 — Networking
+
+```text
 Service
  ↓
 Selectors
@@ -1161,26 +1568,35 @@ Endpoints
 NodePort
  ↓
 LoadBalancer
+```
 
-DAY 3
+## DAY 3 — Configuration
+
+```text
 ConfigMap
  ↓
 Secret
  ↓
-Environment variables
+Environment Variables
  ↓
-Volume mounts
+Volume Mounts
+```
 
-DAY 4
-Requests/Limits
+## DAY 4 — Resources
+
+```text
+Requests / Limits
  ↓
 Pending
  ↓
 OOMKilled
  ↓
 kubectl top
+```
 
-DAY 5
+## DAY 5 — Pod Troubleshooting
+
+```text
 ImagePullBackOff
  ↓
 CrashLoopBackOff
@@ -1190,30 +1606,39 @@ Readiness
 Liveness
  ↓
 Startup Probe
+```
 
-DAY 6
+## DAY 6 — Storage
+
+```text
 PVC
  ↓
 StorageClass
  ↓
-Persistent storage
+Persistent Storage
  ↓
 StatefulSet
+```
 
-DAY 7
+## DAY 7 — Node Management
+
+```text
 DaemonSet
  ↓
 NodeSelector
  ↓
-Taints/Tolerations
+Taints / Tolerations
  ↓
 Cordon
  ↓
 Drain
  ↓
 Uncordon
+```
 
-DAY 8
+## DAY 8 — Deployments
+
+```text
 Rolling Update
  ↓
 Failed Deployment
@@ -1221,8 +1646,11 @@ Failed Deployment
 Rollback
  ↓
 Zero Downtime
+```
 
-DAY 9
+## DAY 9 — GitOps
+
+```text
 Argo CD
  ↓
 Git
@@ -1234,10 +1662,11 @@ OutOfSync
 Self-Healing
  ↓
 Sync Error
+```
 
-DAY 10
-FULL SRE INCIDENT
- ↓
+## DAY 10 — Full SRE Incident
+
+```text
 503
  ↓
 Pod
@@ -1248,18 +1677,24 @@ Ingress
  ↓
 ALB
  ↓
-AWS networking
+AWS Networking
  ↓
 Root Cause
  ↓
 Fix
  ↓
 Verify
-🔥 The rule for every lab
-Don't immediately fix the problem.
+```
 
-Always practice:
+---
 
+# 🔥 Golden Rule for Every Lab
+
+Do **not** immediately fix the problem.
+
+Follow this troubleshooting process every time:
+
+```text
 CREATE
    ↓
 BREAK IT
@@ -1285,5 +1720,6 @@ PUT YAML IN GIT
 ARGO CD SYNC
    ↓
 VERIFY AGAIN
-That will make the exercises much closer to real SRE/DevOps production troubleshooting than simply memorizing kubectl commands.
+```
 
+This is the core workflow emphasized throughout the uploaded practice material: **create the issue → observe the symptom → use `describe`, logs, and events → identify the root cause → fix → verify → reconcile through Git/Argo CD.** 
